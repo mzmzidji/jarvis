@@ -187,7 +187,7 @@ const SRC={};
 const DEN={needs_reauth:"reconnecte-le dans Réglages → Connecteurs",server_not_connected:"ajoute-le dans Réglages → Connecteurs",approval_required:"touche ↻ puis autorise",not_in_manifest:"coupé pour cette page",blocked_by_policy:"bloqué",not_granted:"accès refusé"};
 /* version libre : le pont Google de Mathis donne agenda, mails, ventes et mémoire du PC */
 /* le lien de jumelage porte seulement l'identifiant du relais, jamais le code ; sans manifeste, l'iPhone garde ce lien dans l'icône */
-{const h=location.hash.match(/^#([\w-]{30,120})$/);if(h){put("jarvis_pu","https://script.google.com/macros/s/"+h[1]+"/exec");document.querySelector("link[rel=manifest]")?.remove()}}const PU=()=>get("jarvis_pont")?.u||get("jarvis_pu")||"";
+{const h=location.hash.match(/^#([\w-]{30,120})$/);if(h){put("jarvis_pu","https://script.google.com/macros/s/"+h[1]+"/exec");document.querySelector("link[rel=manifest]")?.remove()}}const PU=()=>get("jarvis_pont")?.u||get("jarvis_pu")||"https://script.google.com/macros/s/AKfycbwueYadFU_YfBwvuxTmDhMk4bU-PQJQ-hrwk4ZItXyqT0uf3RCdUxKSNzz3DO-UzPyS5w/exec";
 const PT=()=>LIB?get("jarvis_pont"):null;let PMEM=get("jarvis_pmem")||"";
 async function pont(neuf,p=PT()){const r=await fetch(p.u,{method:"POST",body:JSON.stringify({code:p.c,act:"lire",neuf:!!neuf}),signal:AbortSignal.timeout?.(30000)}),j=await r.json();if(!j.ok)throw{code:j.erreur==="code"?"code":"pont"};const at=Date.now();
   D.cal={at,v:(j.cal||[]).map(x=>({t:x.t,s:x.s,e:x.e,d:x.d}))};D.mail={at,v:(j.mail||[]).map(m=>({f:m.f,s:m.s,u:/^https:\/\/mail\.google\.com\//.test(m.u)?m.u:"https://mail.google.com/",n:m.n,g:URG.test(m.s+" "+(m.x||"")),x:m.x}))};
