@@ -130,10 +130,11 @@ body.menu main,body.menu .bar,body.menu #rx,body.menu #ml,body.menu #kb{visibili
 </div>
 <script>
 /* Le réacteur de novembre, rendu pareil partout : canevas 2D, halo fait par réduction (Safari n'a pas ctx.filter) */
-const Reacteur=cv=>{const g=cv.getContext('2d'),W=820,R=W/2,TAU=6.28319,mk=n=>{const c=document.createElement('canvas');c.width=c.height=n;return c},p1=mk(205),p2=mk(68),a1=p1.getContext('2d'),a2=p2.getContext('2d');
- const AMP={veille:.16,ecoute:.5,pense:.28,parle:.8,erreur:.07},SPD={veille:.42,ecoute:.78,pense:2.1,parle:1.2,erreur:.18},COL={veille:[53,214,255],ecoute:[84,226,255],pense:[47,168,255],parle:[112,226,255],erreur:[62,128,160]};
- let K=1,lent=0;const f=(dt,s,niv,txt,o={})=>{/* le dessin suit la finesse de l'écran ; s'il ralentit, il s'allège tout seul */const vu=Math.round(Math.max(820,Math.min(1500,(o.px||820)*f.q)));if(Math.abs(cv.width-vu)>40)cv.width=cv.height=vu;K=cv.width/W;if(dt>.055){if(++lent>45&&f.q>.55){f.q*=.82;lent=0}}else if(lent)lent-=.5;return dessin(dt,s,niv,txt,o)};f.q=1;
- let ph=0,yaw=.25,pit=.1,sp=.02,rol=0,tient=0,T=0,nz=0,an=0,col=[53,214,255],lv=.1;
+const Reacteur=cv=>{const g=cv.getContext('2d'),W=820,R=W/2,TAU=6.28319,mk=n=>{const c=document.createElement('canvas');c.width=c.height=n;return c},p1=mk(410),p2=mk(103),a1=p1.getContext('2d'),a2=p2.getContext('2d');
+ const AMP={veille:.16,ecoute:.5,pense:.28,parle:.8,erreur:.07},SPD={veille:.42,ecoute:.78,pense:2.1,parle:1.2,erreur:.18},COL={veille:[53,224,255],ecoute:[95,240,255],pense:[47,168,255],parle:[143,246,255],erreur:[60,140,168]};
+ /* toujours à la finesse de l'écran. On n'allège que si le calcul lui-même est lent (mesuré), jamais parce que la page tourne au ralenti, et la finesse revient ensuite */
+ let K=1,cout=0,nb=0;const FL='filter' in g&&!/^((?!chrome|android).)*safari/i.test(navigator.userAgent),f=(dt,s,niv,txt,o={})=>{const vu=Math.round(Math.max(600,Math.min(2000,(o.px||820)*f.q)));if(Math.abs(cv.width-vu)>24)cv.width=cv.height=vu;K=cv.width/W;const a=performance.now();dessin(Math.min(dt,.12),s,niv,txt,o);cout+=performance.now()-a;if(++nb>=60){const m=cout/nb;f.ms=m;f.q=m>26?Math.max(.75,f.q-.1):m<12?Math.min(1,f.q+.1):f.q;cout=nb=0}};f.q=1;
+ let ph=0,yaw=.25,pit=.1,sp=.02,rol=0,tient=0,T=0,nz=0,an=0,col=[53,224,255],lv=.1;
  const dessin=(dt,s,niv,txt,o)=>{T+=dt;const t=T,act0=s=='ecoute'||s=='pense'||s=='parle';if(act0)tient=t+2.5;const act=t<tient,base=Math.max(AMP[s]||.1,act?.3:0),k=1-Math.pow(.022,dt),q=COL[s]||COL.veille;
   col=col.map((v,i)=>v+(q[i]-v)*k);nz=Math.min(1,nz+dt/1.8);const en=1-Math.pow(1-nz,3);an+=((o.anneau?1:0)-an)*k;
   const cib=Math.min(1,Math.max(base*(.75+.25*Math.sin(t*9)),niv*1.5));lv+=(cib-lv)*Math.min(1,dt*14);const l=lv;ph+=dt*(SPD[s]||.3);
@@ -166,12 +167,13 @@ const Reacteur=cv=>{const g=cv.getContext('2d'),W=820,R=W/2,TAU=6.28319,mk=n=>{c
    let pv=null;for(let j=0;j<46;j++){const q=op(b-Math.sign(v)*j*.032);if(pv){A((1-j/46)*.85);g.lineWidth=(1-j/46)*2.6*q[3];g.beginPath();g.moveTo(pv[0],pv[1]);g.lineTo(q[0],q[1]);g.stroke()}pv=q}const q=op(b);A(1);g.beginPath();g.arc(q[0],q[1],2*q[3]+l*2.5,0,TAU);g.fill()}
   for(let i=0;i<34;i++){const u=t*(.15+i%5*.04)+i*.21,r=.3+((i*37)%35)/100,q=P(Math.cos(u)*r,Math.sin(u)*r,Z(i%7-3));A((.35+l*.5)*(.5+.5*Math.sin(t*3+i)));g.fillRect(q[0]-1,q[1]-1,2,2)}
   g.restore();
-  /* halo : l'image réduite deux fois puis agrandie par-dessus */
-  a1.globalCompositeOperation=a2.globalCompositeOperation='copy';a1.drawImage(cv,0,0,205,205);a2.drawImage(p1,0,0,68,68);g.setTransform(K,0,0,K,0,0);g.imageSmoothingQuality='high';g.globalAlpha=.42+l*.2;g.drawImage(p1,0,0,W,W);g.globalAlpha=.85+l*.3;g.drawImage(p2,0,0,W,W)};return f};
+  /* halo : une lueur large et douce, sans jamais repasser une copie floue sur les traits */
+  if(FL){a1.globalCompositeOperation='copy';a1.filter='blur(7px)';a1.drawImage(cv,0,0,410,410);a1.filter='none'}else{a2.globalCompositeOperation='copy';a2.imageSmoothingQuality='high';a2.drawImage(cv,0,0,103,103);a1.globalCompositeOperation='copy';a1.imageSmoothingQuality='high';a1.globalAlpha=1;a1.drawImage(p2,0,0,410,410);a1.globalCompositeOperation='lighter';a1.globalAlpha=.25;for(const[x,y]of[[5,0],[-5,0],[0,5],[0,-5]])a1.drawImage(p2,x,y,410,410);a1.globalAlpha=1}
+  g.setTransform(K,0,0,K,0,0);g.imageSmoothingQuality='high';g.globalAlpha=(FL?.72:.42)+l*.25;g.drawImage(p1,0,0,W,W)};return f};
 /* Fond : grille hexagonale, poussière, balayage. Une image sur trois suffit */
 const Fond=cv=>{const g=cv.getContext('2d');let hx=null,du=[],W=0,H=0,T=0,D=1;const taille=()=>{D=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*D;cv.height=H*D;hx=document.createElement('canvas');hx.width=(W+80)*D;hx.height=(H+80)*D;const h=hx.getContext('2d');h.scale(D,D);const s=26,w=s*Math.sqrt(3);h.strokeStyle='#35d6ff';h.globalAlpha=.5;for(let y=0,r=0;y<H+130;y+=s*1.5,r++)for(let x=(r%2)*w/2;x<W+130;x+=w){h.beginPath();for(let i=0;i<6;i++){const a=Math.PI/6+i*Math.PI/3;h.lineTo(x+Math.cos(a)*s*.92,y+Math.sin(a)*s*.92)}h.closePath();h.stroke()}
   h.globalCompositeOperation='destination-out';h.globalAlpha=1;const v=h.createRadialGradient(W/2,H/2,Math.min(W,H)*.2,W/2,H/2,Math.max(W,H)*.62);v.addColorStop(0,'transparent');v.addColorStop(1,'#000');h.fillStyle=v;h.fillRect(0,0,W+80,H+80);du=Array.from({length:Math.min(90,W/12|0)},()=>[Math.random()*W,Math.random()*H,.2+Math.random()*.8,Math.random()*6.28])};taille();addEventListener('resize',taille);
- return(dt,l,mx,my)=>{T+=dt;g.setTransform(D,0,0,D,0,0);g.globalAlpha=1;g.fillStyle='#000';g.fillRect(0,0,W,H);g.globalAlpha=.07+l*.12;g.drawImage(hx,-40-mx*18,-40-my*18,W+80,H+80);const y=T*60%(H+300)-150,s=g.createLinearGradient(0,y-80,0,y+80);s.addColorStop(0,'rgba(53,214,255,0)');s.addColorStop(.5,'rgba(53,214,255,1)');s.addColorStop(1,'rgba(53,214,255,0)');g.globalAlpha=.045;g.fillStyle=s;g.fillRect(0,y-80,W,160);
+ return(dt,l,mx,my)=>{T+=dt;g.setTransform(D,0,0,D,0,0);g.globalAlpha=1;g.fillStyle='#000';g.fillRect(0,0,W,H);g.globalAlpha=.045+l*.07;g.drawImage(hx,-40-mx*18,-40-my*18,W+80,H+80);const y=T*60%(H+300)-150,s=g.createLinearGradient(0,y-80,0,y+80);s.addColorStop(0,'rgba(53,214,255,0)');s.addColorStop(.5,'rgba(53,214,255,1)');s.addColorStop(1,'rgba(53,214,255,0)');g.globalAlpha=.045;g.fillStyle=s;g.fillRect(0,y-80,W,160);
   g.fillStyle='#8fe6ff';for(const d of du){d[1]-=d[2]*dt*10;if(d[1]<-5){d[1]=H+5;d[0]=Math.random()*W}g.globalAlpha=(.12+.3*d[2])*(.6+.4*Math.sin(T*2+d[3]));g.fillRect(d[0]-mx*12*d[2],d[1]-my*12*d[2],1.6*d[2],1.6*d[2])}}};
 /* Oreille de Jarvis : mot d'éveil « Jarvis » (petit modèle entraîné sur des voix françaises, plongements openWakeWord), fin de phrase et empreinte de voix (WeSpeaker).
    Tout est calculé sur l'appareil : rien ne part sur internet tant que le mot d'éveil n'est pas dit. */
@@ -249,11 +251,11 @@ const still=matchMedia("(prefers-reduced-motion:reduce)").matches;
 const COL={home:[.44,.83,1],ventes:[.96,.78,.3],forme:[.42,.95,.62],agenda:[.5,.62,1],mails:[1,.45,.5],focus:[1,.95,.85],notes:[.8,.6,1],mem:[.62,.8,1],apps:[.5,.9,.95],sante:[.42,.95,.62],ia:[1,.72,.3]};
 const O={x:.5,y:.4,r:.2,e:.25,c:[...COL.home],s:"veille",t:0,last:0,wake:Date.now(),boost:0};
 const RX=Reacteur($("rx")),FD=Fond($("fond"));let PX=820,NIV=0,MX=0,MY=0,nF=0;addEventListener("mousemove",e=>{MX=e.clientX/innerWidth*2-1;MY=e.clientY/innerHeight*2-1});const TX={veille:"EN VEILLE",ecoute:"JE T'ÉCOUTE",pense:"JE RÉFLÉCHIS",parle:"RÉPONSE"};
-const homeBox=()=>{const b=$("orb").getBoundingClientRect(),W=b.width||innerWidth,H=b.height||innerHeight*.5;return{x:b.left+W/2,y:b.top+H/2,r:Math.min(W*(innerWidth<700?1.24:.95),H*(innerWidth<700?1:1.05),1100)}};
+const homeBox=()=>{const b=$("orb").getBoundingClientRect(),W=b.width||innerWidth,H=b.height||innerHeight*.5;return{x:b.left+W/2,y:b.top+H/2,r:Math.min(W*(innerWidth<700?1.02:.8),H*(innerWidth<700?.92:.84),880)}};
 const LARGE=()=>innerWidth>=1100&&innerHeight>=620;
 function goal(){if(!document.body.classList.contains("open")||LARGE())return homeBox();const b=$("scene").getBoundingClientRect();return{x:b.right-52,y:b.top+52,r:168}}
 function frame(n){requestAnimationFrame(frame);if(document.hidden)return;const idle=Date.now()-O.wake>45e3&&O.s==="veille",gap=still?500:idle?66:32;if(n-O.last<gap)return;
-  const dt=Math.min(.12,(n-O.last)/1000);O.last=n;if(!BC.contains("open"))PX=homeBox().r*Math.min(3,devicePixelRatio||1);const f=still?1:1-Math.pow(.004,dt),w=goal();O.x+=(w.x-O.x)*f;O.y+=(w.y-O.y)*f;O.r+=(w.r-O.r)*f;O.boost*=Math.pow(.02,dt);
+  const dt=Math.min(.12,(n-O.last)/1000);O.last=n;if(!BC.contains("open"))PX=homeBox().r*(devicePixelRatio||1);const f=still?1:1-Math.pow(.004,dt),w=goal();O.x+=(w.x-O.x)*f;O.y+=(w.y-O.y)*f;O.r+=(w.r-O.r)*f;O.boost*=Math.pow(.02,dt);
   NIV=O.s==="ecoute"&&OR?OR.niv:O.s==="parle"?.25+.6*Math.abs(Math.sin(n/97)*Math.sin(n/223+1)):NIV*.85;RX(still?0:dt,O.s==="veille"&&!navigator.onLine?"erreur":O.s,Math.max(NIV,O.boost*.6),navigator.onLine?TX[O.s]||"":"HORS LIGNE",{anneau:LARGE()&&SC==="home",mx:MX,my:MY,px:PX});
   $("rx").style.transform=`translate(${(O.x-O.r/2).toFixed(1)}px,${(O.y-O.r/2).toFixed(1)}px) scale(${(O.r/820).toFixed(4)})`;if(nF++%2===0)FD(dt*2,NIV,MX,MY)}
 function halo(){}
